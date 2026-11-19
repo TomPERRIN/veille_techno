@@ -1,0 +1,8 @@
+# Dépendances de l'Analyzer (Python 3.11+)
+# modules décrits dans le TP : consumer Nats, appel IA, /health
+nats-py
+httpx
+openai
+pydantic
+fastapi
+uvicorn

@@ -10,27 +10,27 @@ RUN go mod download
 
 COPY . ./
 
-RUN CGO_ENABLED=1 go build -o /out/publisher ./cmd
+RUN CGO_ENABLED=1 go build -o /out/archiver ./cmd
 
 
 FROM alpine:3.23
 
 RUN apk add --no-cache ca-certificates
 
-RUN adduser -D -u 10001 publisher \
+RUN adduser -D -u 10001 archiver \
     && mkdir /data \
-    && chown publisher:publisher /data
+    && chown archiver:archiver /data
 
-COPY --from=build /out/publisher /usr/local/bin/publisher
+COPY --from=build /out/archiver /usr/local/bin/archiver
 
-USER publisher
+USER archiver
 WORKDIR /data
 
-ENV PUBLISHER_PORT=8081 \
-    PUBLISHER_DB_PATH=/data/publisher.db \
+ENV ARCHIVER_PORT=8081 \
+    ARCHIVER_DB_PATH=/data/archiver.db \
     NATS_URL=nats://nats:4222
 
 VOLUME /data
 EXPOSE 8081
 
-ENTRYPOINT ["publisher"]
+ENTRYPOINT ["archiver"]

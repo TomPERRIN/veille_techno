@@ -1,11 +1,11 @@
 meta {
-  name: GET subscriptions
+  name: GET articles
   type: http
   seq: 1
 }
 
 get {
-  url: {{notifier_go}}/subscriptions
+  url: {{archiver}}/articles
   body: none
   auth: inherit
 }

@@ -1,0 +1,14 @@
+# Bases SQLite : une par service, fichiers locaux
+*.db
+*.db-journal
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Node
+node_modules/
+
+# Secrets et environnement local (jamais commité)
+.env

@@ -1,11 +1,13 @@
-# profiles : prepare (nats, mailpit), ollama (Ollama), services (all 5 services)
-#   docker compose --profile prepare up -d 
-#   docker compose --profile services build       
-#   docker compose --profile services up       
-#   docker compose --profile services down
+# profiles : prepare (nats, mailpit), ollama (Ollama), services (all 4 services)
+#   sudo docker compose --profile prepare up -d
+#   sudo docker compose --profile services build
+#   sudo docker compose --profile services up
+#   sudo docker compose --profile services down
 
-# specifics for ollama:  
-#   docker compose exec ollama ollama pull llama3.2:1b
+# specifics for ollama:
+#   sudo docker compose exec ollama ollama pull llama3.2:1b
+
+# REMOTE_API_KEY : lue dans le fichier .env (non commité, cf. .env.example)
 
 services:
   nats:
@@ -54,7 +56,7 @@ services:
       - edu_veille_network
     environment:
       # Keep the model resident between messages. Without this, Ollama unloads it after 5
-      # minutes and the next article pays the full load cost again 
+      # minutes and the next article pays the full load cost again
       OLLAMA_KEEP_ALIVE: "30m"
       # One request at a time. A laptop cannot usefully run two inferences in parallel,
       # and serialising here makes latency predictable instead of catastrophic.
@@ -63,17 +65,17 @@ services:
 
   ingestor:
     image: edu_veille_ingestor
-    build: 
-      context: project/1_ingestor
+    build:
+      context: 1_ingestor
       dockerfile: build/Dockerfile
     container_name: edu-veille-ingestor
     profiles: [ "services" ]
     ports:
-      - "8081:8080"   
+      - "8081:8080"
     networks:
       - edu_veille_network
     healthcheck:
-      test: [ "CMD", "wget", "-q", "-S", "-O", "/dev/null", "http://localhost:8080/sources"] 
+      test: [ "CMD", "wget", "-q", "-S", "-O", "/dev/null", "http://localhost:8080/sources" ]
       interval: 10s
       timeout: 3s
       retries: 5
@@ -83,7 +85,7 @@ services:
   analyzer:
     image: edu_veille_analyzer
     build:
-      context: project/2_analyzer2
+      context: 2_analyzer
       dockerfile: build/Dockerfile
     container_name: edu-veille-analyzer
     profiles: [ "services" ]
@@ -92,16 +94,14 @@ services:
     environment:
       NATS_URL: nats://edu-veille-nats:4222
       ANALYZER_BACKEND: openai
-      REMOTE_API_KEY_FILE: /run/secrets/remote_api_key
-    secrets:
-      - remote_api_key
-      
-  publisher:
-    image: edu_veille_publisher
+      REMOTE_API_KEY: ${REMOTE_API_KEY}
+
+  archiver:
+    image: edu_veille_archiver
     build:
-      context: project/3_publisher
+      context: 3_archiver
       dockerfile: build/Dockerfile
-    container_name: edu-veille-publisher
+    container_name: edu-veille-archiver
     profiles: [ "services" ]
     ports:
       - "8083:8081"
@@ -114,20 +114,20 @@ services:
       retries: 5
     environment:
       NATS_URL: nats://edu-veille-nats:4222
-      
-  notifier_go:
-    image: edu_veille_notifier_go
+
+  notifier:
+    image: edu_veille_notifier
     build:
-      context: project/4_notifier/go
+      context: 4_notifier
       dockerfile: build/Dockerfile
-    container_name: edu-veille-notifier-go
+    container_name: edu-veille-notifier
     profiles: [ "services" ]
     ports:
       - "8084:8083"
     networks:
       - edu_veille_network
     volumes:
-      - edu_veille_notifier_go_data:/data
+      - edu_veille_notifier_data:/data
     healthcheck:
       test: [ "CMD", "wget", "-q", "-S", "-O", "/dev/null", "http://localhost:8083/health" ]
       interval: 10s
@@ -135,47 +135,12 @@ services:
       retries: 5
     environment:
       NATS_URL: nats://edu-veille-nats:4222
-      TELEGRAM_BOT_TOKEN_FILE: /run/secrets/telegram_bot_token
       SMTP_HOST: edu-veille-mailpit
-    secrets:
-      - telegram_bot_token
-        
-  notifier_js:
-    image: edu_veille_notifier_js
-    build:
-      context: project/4_notifier/js
-      dockerfile: build/Dockerfile
-    container_name: edu-veille-notifier-js
-    profiles: [ "services" ]
-    ports:
-      - "8085:8083"
-    networks:
-      - edu_veille_network
-    volumes:
-      - edu_veille_notifier_js_data:/data
-    healthcheck:
-      test: [ "CMD", "wget", "-q", "-S", "-O", "/dev/null", "http://localhost:8083/health" ]
-      interval: 10s
-      timeout: 3s
-      retries: 5
-    environment:
-      NATS_URL: nats://edu-veille-nats:4222
-      TELEGRAM_BOT_TOKEN_FILE: /run/secrets/telegram_bot_token
-      SMTP_HOST: edu-veille-mailpit
-    secrets:
-      - telegram_bot_token
-      
+
 volumes:
   edu_veille_nats_data:
   edu_veille_ollama_models:
-  edu_veille_notifier_go_data:
-  edu_veille_notifier_js_data:
+  edu_veille_notifier_data:
 
 networks:
   edu_veille_network:
-
-secrets:
-  remote_api_key:
-      file: ~/.config/veille-bench/remote_api_key
-  telegram_bot_token:
-    file: ~/.config/veille-bench/telegram_bot_token 
