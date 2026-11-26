@@ -8,8 +8,24 @@ import (
 	"github.com/google/uuid"
 )
 
-func GetAllArticles() ([]models.IngestedArticle, error) {
-	rows, err := helpers.DB.Query("SELECT id, url, canonical_url, source_id, first_seen_at FROM articles")
+// GetAllArticles
+// Returns the articles, most recent first, filtered by source and limited in
+// number when asked. sourceId nil and limit 0 mean no filter.
+func GetAllArticles(sourceId *uuid.UUID, limit int) ([]models.IngestedArticle, error) {
+	query := "SELECT id, url, canonical_url, source_id, first_seen_at FROM articles"
+	var arguments []any
+
+	if sourceId != nil {
+		query += " WHERE source_id = ?"
+		arguments = append(arguments, sourceId.String())
+	}
+	query += " ORDER BY first_seen_at DESC"
+	if limit > 0 {
+		query += " LIMIT ?"
+		arguments = append(arguments, limit)
+	}
+
+	rows, err := helpers.DB.Query(query, arguments...)
 	if err != nil {
 		return nil, err
 	}

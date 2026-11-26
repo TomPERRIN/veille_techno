@@ -37,5 +37,6 @@ func PostSource(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	w.Header().Set("Location", "/sources/"+createdSource.Id.String())
 	helpers.RespondJSON(w, http.StatusCreated, createdSource)
 }

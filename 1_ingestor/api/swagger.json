@@ -4,7 +4,7 @@
     ],
     "swagger": "2.0",
     "info": {
-        "description": "Ingestor of the technology-watch pipeline: polls RSS/Atom feeds and publishes\nevery new article on the NATS subject ARTICLES.ingested.\nErrors follow RFC 9457 (application/problem+json), see contracts/http-errors.md.",
+        "description": "Ingestor of the technology-watch pipeline: polls RSS/Atom feeds and publishes\nevery new article on the NATS subject ARTICLES.ingested.\nErrors follow RFC 9457 (application/problem+json).",
         "title": "middleware/ingestor",
         "contact": {},
         "version": "1.0.0"
@@ -46,7 +46,7 @@
                         }
                     },
                     "422": {
-                        "description": "limit is not a number of 1 or more",
+                        "description": "source_id is not a UUID, or limit is not a number of 1 or more",
                         "schema": {
                             "$ref": "#/definitions/models.Problem"
                         }
@@ -243,6 +243,102 @@
                         }
                     }
                 }
+            },
+            "put": {
+                "description": "Replace the fields of an existing feed. last_fetched_at and last_error are\nfilled by the ingestor itself: they cannot be set here.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "sources"
+                ],
+                "summary": "Update a source.",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Source id (uuid)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "description": "The source",
+                        "name": "source",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/models.Source"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.Source"
+                        }
+                    },
+                    "400": {
+                        "description": "Body is not valid JSON",
+                        "schema": {
+                            "$ref": "#/definitions/models.Problem"
+                        }
+                    },
+                    "404": {
+                        "description": "Source not found",
+                        "schema": {
+                            "$ref": "#/definitions/models.Problem"
+                        }
+                    },
+                    "422": {
+                        "description": "A field is invalid",
+                        "schema": {
+                            "$ref": "#/definitions/models.Problem"
+                        }
+                    },
+                    "500": {
+                        "description": "Something went wrong",
+                        "schema": {
+                            "$ref": "#/definitions/models.Problem"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "description": "Removes the feed, and the articles ingested from it with it.",
+                "tags": [
+                    "sources"
+                ],
+                "summary": "Delete a source.",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Source id (uuid)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "404": {
+                        "description": "Source not found",
+                        "schema": {
+                            "$ref": "#/definitions/models.Problem"
+                        }
+                    },
+                    "500": {
+                        "description": "Something went wrong",
+                        "schema": {
+                            "$ref": "#/definitions/models.Problem"
+                        }
+                    }
+                }
             }
         }
     },
@@ -293,11 +389,43 @@
         "models.Source": {
             "type": "object",
             "properties": {
+                "enabled": {
+                    "type": "boolean",
+                    "example": true
+                },
+                "format": {
+                    "type": "string",
+                    "example": "rss"
+                },
                 "id": {
                     "type": "string"
                 },
+                "lang": {
+                    "type": "string",
+                    "example": "fr"
+                },
+                "last_error": {
+                    "type": "string",
+                    "example": "connection refused"
+                },
+                "last_fetched_at": {
+                    "description": "fields managed by the ingestor itself (the poller), never set by a client",
+                    "type": "string",
+                    "format": "date-time",
+                    "example": "2026-09-27T13:51:20.180Z"
+                },
                 "name": {
+                    "description": "fields a client can set",
                     "type": "string"
+                },
+                "poll_interval_s": {
+                    "type": "integer",
+                    "example": 3600
+                },
+                "start_poll_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "example": "2026-09-12T00:00:00Z"
                 },
                 "url": {
                     "type": "string"

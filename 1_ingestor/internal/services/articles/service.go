@@ -10,8 +10,11 @@ import (
 	"github.com/google/uuid"
 )
 
-func GetLatestArticles() ([]models.IngestedArticle, error) {
-	ingestedArticles, err := repository.GetAllArticles()
+// GetLatestArticles
+// Returns the ingested articles, most recent first. sourceId nil and limit 0
+// mean no filter.
+func GetLatestArticles(sourceId *uuid.UUID, limit int) ([]models.IngestedArticle, error) {
+	ingestedArticles, err := repository.GetAllArticles(sourceId, limit)
 	if err != nil {
 		return nil, fmt.Errorf("retrieving articles: %w", err)
 	}

@@ -22,5 +22,16 @@ func validateSource(source models.Source) error {
 		return fmt.Errorf("url %q invalid: %w", source.Url, models.ErrUnprocessableEntity)
 	}
 
+	// poll_interval_s : a value under the global minimum is refused, polling
+	// too often gets the feed blocked. A value of 0 (left out) gets a default
+	// in the service, see applyDefaults.
+	if source.PollIntervalS < 0 {
+		return fmt.Errorf("poll_interval_s %d is negative: %w", source.PollIntervalS, models.ErrUnprocessableEntity)
+	}
+	if source.PollIntervalS > 0 && source.PollIntervalS < minimumPollIntervalS {
+		return fmt.Errorf("poll_interval_s %d is under the global minimum of %d: %w",
+			source.PollIntervalS, minimumPollIntervalS, models.ErrUnprocessableEntity)
+	}
+
 	return nil
 }

@@ -15,7 +15,7 @@ import (
 /* This method is used to get ressource ID from url
 *
 * In REST, urls are formed like this : articles/{specific_collection_ressource_id}/...
-* Here it is articles/{id}, where id is the UUID v5 of the article (contracts/identity.md).
+* Here it is articles/{id}, where id is the UUID v5 of the article.
  */
 func Context(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

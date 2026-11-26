@@ -43,8 +43,10 @@ func startServer(port string) *http.Server {
 		r.Get("/", sources.GetSources)        // GET /sources
 		r.Post("/", sources.PostSource)       // POST /sources
 		r.Route("/{id}", func(r chi.Router) { // route /sources/{id}
-			r.Use(sources.Context)        // Use Context method to get source ID
-			r.Get("/", sources.GetSource) // GET /sources/{id}
+			r.Use(sources.Context)          // Use Context method to get source ID
+			r.Get("/", sources.GetSource)    // GET /sources/{id}
+			r.Put("/", sources.PutSource)    // PUT /sources/{id}
+			r.Delete("/", sources.DeleteSource) // DELETE /sources/{id}
 		})
 	})
 
@@ -100,7 +102,14 @@ func init() {
 		`CREATE TABLE IF NOT EXISTS sources (
 			id              VARCHAR(255) PRIMARY KEY NOT NULL,
 			name            VARCHAR(255) NOT NULL,
-			url             TEXT NOT NULL
+			url             TEXT NOT NULL,
+			format          VARCHAR(50) NOT NULL DEFAULT 'rss',
+			lang            VARCHAR(10) NOT NULL DEFAULT 'unknown',
+			enabled         BOOLEAN NOT NULL DEFAULT 1,
+			poll_interval_s INTEGER NOT NULL DEFAULT 300,
+			start_poll_at   DATETIME,
+			last_fetched_at DATETIME,
+			last_error      TEXT
 		);`,
 		`CREATE TABLE IF NOT EXISTS articles (
 			id            VARCHAR(255) NOT NULL PRIMARY KEY,

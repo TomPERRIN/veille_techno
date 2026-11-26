@@ -32,9 +32,35 @@ definitions:
     type: object
   models.Source:
     properties:
+      enabled:
+        example: true
+        type: boolean
+      format:
+        example: rss
+        type: string
       id:
         type: string
+      lang:
+        example: fr
+        type: string
+      last_error:
+        example: connection refused
+        type: string
+      last_fetched_at:
+        description: fields managed by the ingestor itself (the poller), never set
+          by a client
+        example: "2026-09-27T13:51:20.180Z"
+        format: date-time
+        type: string
       name:
+        description: fields a client can set
+        type: string
+      poll_interval_s:
+        example: 3600
+        type: integer
+      start_poll_at:
+        example: "2026-09-12T00:00:00Z"
+        format: date-time
         type: string
       url:
         type: string
@@ -44,7 +70,7 @@ info:
   description: |-
     Ingestor of the technology-watch pipeline: polls RSS/Atom feeds and publishes
     every new article on the NATS subject ARTICLES.ingested.
-    Errors follow RFC 9457 (application/problem+json), see contracts/http-errors.md.
+    Errors follow RFC 9457 (application/problem+json).
   title: middleware/ingestor
   version: 1.0.0
 paths:
@@ -72,7 +98,7 @@ paths:
               $ref: '#/definitions/models.IngestedArticle'
             type: array
         "422":
-          description: limit is not a number of 1 or more
+          description: source_id is not a UUID, or limit is not a number of 1 or more
           schema:
             $ref: '#/definitions/models.Problem'
         "500":
@@ -175,6 +201,28 @@ paths:
       tags:
       - sources
   /sources/{id}:
+    delete:
+      description: Removes the feed, and the articles ingested from it with it.
+      parameters:
+      - description: Source id (uuid)
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Source not found
+          schema:
+            $ref: '#/definitions/models.Problem'
+        "500":
+          description: Something went wrong
+          schema:
+            $ref: '#/definitions/models.Problem'
+      summary: Delete a source.
+      tags:
+      - sources
     get:
       description: Get one feed.
       parameters:
@@ -203,6 +251,50 @@ paths:
           schema:
             $ref: '#/definitions/models.Problem'
       summary: Get a source.
+      tags:
+      - sources
+    put:
+      consumes:
+      - application/json
+      description: |-
+        Replace the fields of an existing feed. last_fetched_at and last_error are
+        filled by the ingestor itself: they cannot be set here.
+      parameters:
+      - description: Source id (uuid)
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: The source
+        in: body
+        name: source
+        required: true
+        schema:
+          $ref: '#/definitions/models.Source'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.Source'
+        "400":
+          description: Body is not valid JSON
+          schema:
+            $ref: '#/definitions/models.Problem'
+        "404":
+          description: Source not found
+          schema:
+            $ref: '#/definitions/models.Problem'
+        "422":
+          description: A field is invalid
+          schema:
+            $ref: '#/definitions/models.Problem'
+        "500":
+          description: Something went wrong
+          schema:
+            $ref: '#/definitions/models.Problem'
+      summary: Update a source.
       tags:
       - sources
 schemes:
